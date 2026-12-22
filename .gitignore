@@ -1,0 +1,66 @@
+# =========================
+# Secrets & Environment
+# =========================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+key.properties
+!key.properties.example
+keystore.jks
+*.jks
+*.keystore
+*.db
+*.db-journal
+*.sqlite
+
+# =========================
+# Python / FastAPI
+# =========================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# =========================
+# Flutter / Dart
+# =========================
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+# Uncomment only if this repository is a reusable Dart/Flutter library:
+# pubspec.lock
+*.iml
+.idea/
+
+# =========================
+# Android / Gradle
+# =========================
+android/.gradle/
+android/local.properties
+android/captures/
+**/android/.gradle/
+**/android/local.properties
+**/android/captures/
+*.apk
+*.aab
+
+# =========================
+# Node / Web Companion
+# =========================
+node_modules/
+dist/
+coverage/
+*.log
+
+# =========================
+# OS & Editor Artifacts
+# =========================
+.DS_Store
+Thumbs.db
+*.swp

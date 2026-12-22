@@ -1,0 +1,6 @@
+# Copy to flutter_app/android/key.properties locally (NEVER commit key.properties).
+# In GitHub Actions, these values are injected from repository secrets.
+storePassword=
+keyPassword=
+keyAlias=
+storeFile=

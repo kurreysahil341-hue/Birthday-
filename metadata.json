@@ -1,0 +1,6 @@
+{
+  "name": "Birthday Reminder App",
+  "description": "FastAPI and Uvicorn backend for the Birthday Reminder App designed for Render deployment and Flutter integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,23 @@
+name: birthday_reminder_app
+description: Offline-first Birthday Reminder App built with Flutter and SQLite.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  encrypt: ^5.0.3
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  path: ^1.9.0
+  sqflite: ^2.3.3+1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
