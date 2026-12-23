@@ -48,6 +48,29 @@ void main() {
       final days = leap.daysUntilNextBirthday(fromDate: DateTime(2026, 2, 27));
       expect(days, 1);
     });
+
+    test('supports optional-year MM-DD dates and tracks current/next year', () {
+      const noYear = Birthday(name: 'Sahil', date: '06-13');
+      expect(noYear.formatDisplayDate(), '13 Jun');
+      expect(noYear.turningAge(fromDate: DateTime(2026, 12, 22)), isNull);
+      expect(noYear.nextOccurrenceYear(fromDate: DateTime(2026, 12, 22)), 2027);
+      expect(noYear.nextOccurrenceYear(fromDate: DateTime(2026, 5, 1)), 2026);
+      expect(
+        noYear.daysUntilNextBirthday(fromDate: DateTime(2026, 6, 13)),
+        0,
+      );
+
+      const leapNoYear = Birthday(name: 'Leap No Year', date: '02-29');
+      expect(
+        leapNoYear.daysUntilNextBirthday(fromDate: DateTime(2026, 2, 27)),
+        1,
+      );
+
+      const withYear = Birthday(name: 'Sahil', date: '2003-06-13');
+      expect(withYear.formatDisplayDate(), '13 Jun 2003');
+      expect(withYear.nextOccurrenceYear(fromDate: DateTime(2026, 12, 22)), 2027);
+      expect(withYear.turningAge(fromDate: DateTime(2026, 12, 22)), 24);
+    });
   });
 
   group('Security, backup & sync guardrails', () {
@@ -411,6 +434,31 @@ void main() {
       expect(find.text('ऐप निर्माता साहिल कुर्रे'), findsOneWidget);
       expect(find.text('Offline/Saved Locally'), findsOneWidget);
       expect(find.text('Offline mode'), findsOneWidget);
+    });
+
+    testWidgets('switches cleanly between Home, Calendar, Reminders, and Settings',
+        (tester) async {
+      await tester.pumpWidget(const BirthdayReminderApp());
+      await tester.pump();
+
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Calendar'), findsOneWidget);
+      expect(find.text('Reminders'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
+
+      await tester.tap(find.text('Calendar'));
+      await tester.pump();
+      expect(find.text('Today'), findsWidgets);
+
+      await tester.tap(find.text('Reminders'));
+      await tester.pump();
+      expect(find.textContaining('Reminder time:'), findsOneWidget);
+
+      await tester.tap(find.text('Settings'));
+      await tester.pump();
+      expect(find.text('Reminder Preferences'), findsOneWidget);
+      expect(find.text('Backend Status'), findsOneWidget);
+      expect(find.text('Local Note Encryption'), findsOneWidget);
     });
   });
 }

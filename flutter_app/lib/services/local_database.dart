@@ -13,6 +13,7 @@ class LocalDatabase {
   static const String _dbName = 'birthdays.db';
   static const int _dbVersion = 1;
   static const String tableBirthdays = 'birthdays';
+  static const String tableSettings = 'app_settings';
 
   final SecureNoteCipher _cipher;
   Database? _database;
@@ -41,8 +42,21 @@ class LocalDatabase {
             synced INTEGER NOT NULL DEFAULT 0
           )
         ''');
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS $tableSettings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+          )
+        ''');
       },
     );
+
+    await _database!.execute('''
+      CREATE TABLE IF NOT EXISTS $tableSettings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
 
     return _database!;
   }
@@ -272,5 +286,29 @@ class LocalDatabase {
       orderBy: 'id ASC',
     );
     return rows.map(_fromRow).toList();
+  }
+
+  /// Reads a locally persisted preference value (null when unset).
+  Future<String?> getSetting(String key) async {
+    final db = await database;
+    final rows = await db.query(
+      tableSettings,
+      columns: const <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object>[key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
+  }
+
+  /// Persists a preference value locally using parameterized SQL.
+  Future<void> setSetting(String key, String value) async {
+    final db = await database;
+    await db.insert(
+      tableSettings,
+      <String, Object?>{'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 }

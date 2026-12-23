@@ -60,6 +60,9 @@ export default function App() {
             <a href="#overview" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
               Overview
             </a>
+            <a href="#flutter" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+              App Preview
+            </a>
             <a href="#endpoints" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
               Endpoints
             </a>
@@ -68,9 +71,6 @@ export default function App() {
             </a>
             <a href="#render" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
               Render Setup
-            </a>
-            <a href="#flutter" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
-              Flutter
             </a>
           </nav>
 
@@ -133,6 +133,11 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        <FlutterPreviewSection
+          baseUrl={baseUrl}
+          onRemoteBirthdaysLoaded={setBirthdays}
+        />
 
         <section id="endpoints" ref={endpointsRef} className="space-y-4">
           <div className="space-y-1">
@@ -219,8 +224,6 @@ export default function App() {
             </div>
           </div>
         </section>
-
-        <FlutterPreviewSection />
       </main>
 
       <footer className="border-t border-slate-200 bg-white mt-12">

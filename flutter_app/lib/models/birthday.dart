@@ -51,10 +51,69 @@ class Birthday {
     );
   }
 
-  /// Returns days remaining until the next occurrence of this birthday.
-  /// Returns null when [date] cannot be parsed as YYYY-MM-DD.
-  int? daysUntilNextBirthday({DateTime? fromDate}) {
-    final parsed = DateTime.tryParse(date.trim());
+  static const List<String> _shortMonths = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  static const List<int> _maxDaysPerMonth = <int>[
+    31,
+    29,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ];
+
+  /// Parses either `MM-DD` (year optional) or `YYYY-MM-DD` (full birth date).
+  /// Returns null when invalid.
+  static ({int? year, int month, int day})? parseDateParts(String rawDate) {
+    final trimmed = rawDate.trim();
+    final fullMatch = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(trimmed);
+    if (fullMatch != null) {
+      final year = int.tryParse(fullMatch.group(1)!);
+      final month = int.tryParse(fullMatch.group(2)!);
+      final day = int.tryParse(fullMatch.group(3)!);
+      if (year == null || month == null || day == null) return null;
+      if (month < 1 || month > 12 || day < 1) return null;
+      final lastDay = DateTime(year, month + 1, 0).day;
+      if (day > lastDay) return null;
+      return (year: year, month: month, day: day);
+    }
+
+    final shortMatch = RegExp(r'^(\d{2})-(\d{2})$').firstMatch(trimmed);
+    if (shortMatch != null) {
+      final month = int.tryParse(shortMatch.group(1)!);
+      final day = int.tryParse(shortMatch.group(2)!);
+      if (month == null || day == null) return null;
+      if (month < 1 || month > 12 || day < 1 || day > _maxDaysPerMonth[month - 1]) {
+        return null;
+      }
+      return (year: null, month: month, day: day);
+    }
+
+    return null;
+  }
+
+  /// Returns the next calendar occurrence using the current year (or next year if already passed).
+  DateTime? nextBirthdayDate({DateTime? fromDate}) {
+    final parsed = parseDateParts(date);
     if (parsed == null) return null;
 
     final reference = fromDate ?? DateTime.now();
@@ -64,8 +123,40 @@ class Birthday {
     if (next.isBefore(today)) {
       next = _safeBirthdayForYear(today.year + 1, parsed.month, parsed.day);
     }
+    return next;
+  }
 
+  /// Returns days remaining until the next occurrence of this birthday.
+  /// Accepts either `MM-DD` or `YYYY-MM-DD`.
+  int? daysUntilNextBirthday({DateTime? fromDate}) {
+    final next = nextBirthdayDate(fromDate: fromDate);
+    if (next == null) return null;
+
+    final reference = fromDate ?? DateTime.now();
+    final today = DateTime(reference.year, reference.month, reference.day);
     return next.difference(today).inDays;
+  }
+
+  /// Returns the year when the next birthday occurs (current year or next year).
+  int? nextOccurrenceYear({DateTime? fromDate}) {
+    return nextBirthdayDate(fromDate: fromDate)?.year;
+  }
+
+  /// Returns age turning on the next birthday if a birth year was saved.
+  int? turningAge({DateTime? fromDate}) {
+    final parsed = parseDateParts(date);
+    final next = nextBirthdayDate(fromDate: fromDate);
+    if (parsed == null || parsed.year == null || next == null) return null;
+    final age = next.year - parsed.year!;
+    return age >= 0 ? age : null;
+  }
+
+  /// Formats `06-13` as `13 Jun` and `2003-06-13` as `13 Jun 2003`.
+  String formatDisplayDate() {
+    final parsed = parseDateParts(date);
+    if (parsed == null) return date;
+    final base = '${parsed.day} ${_shortMonths[parsed.month - 1]}';
+    return parsed.year != null ? '$base ${parsed.year}' : base;
   }
 
   static DateTime _safeBirthdayForYear(int year, int month, int day) {

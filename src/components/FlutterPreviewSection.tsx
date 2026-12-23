@@ -8,6 +8,10 @@ import cipherSource from '../../flutter_app/lib/services/secure_note_cipher.dart
 import appConfigSource from '../../flutter_app/lib/config/app_config.dart?raw';
 import syncServiceSource from '../../flutter_app/lib/services/sync_service.dart?raw';
 import checklistSource from '../../flutter_app/lib/widgets/sync_verification_banner.dart?raw';
+import upcomingStripSource from '../../flutter_app/lib/widgets/upcoming_strip.dart?raw';
+import calendarTabSource from '../../flutter_app/lib/widgets/calendar_tab.dart?raw';
+import remindersTabSource from '../../flutter_app/lib/widgets/reminders_tab.dart?raw';
+import settingsTabSource from '../../flutter_app/lib/widgets/settings_tab.dart?raw';
 import homeScreenSource from '../../flutter_app/lib/screens/home_screen.dart?raw';
 import addSheetSource from '../../flutter_app/lib/screens/add_birthday_sheet.dart?raw';
 import backupSheetSource from '../../flutter_app/lib/screens/backup_sheet.dart?raw';
@@ -20,6 +24,13 @@ import releaseSummarySource from '../../RELEASE_SUMMARY.md?raw';
 import keyPropsExampleSource from '../../flutter_app/android/key.properties.example?raw';
 import envExampleSource from '../../.env.example?raw';
 import { CodeViewer } from './CodeViewer';
+import { InteractivePhonePreview } from './InteractivePhonePreview';
+import type { BirthdayItem } from './EndpointTester';
+
+interface FlutterPreviewSectionProps {
+  baseUrl?: string;
+  onRemoteBirthdaysLoaded?: (items: BirthdayItem[]) => void;
+}
 
 interface FlutterFileTab {
   id: string;
@@ -85,6 +96,34 @@ const FLUTTER_FILES: FlutterFileTab[] = [
     path: 'flutter_app/lib/services/secure_note_cipher.dart',
     caption: 'Optional AES-256-GCM note cipher',
     content: cipherSource,
+  },
+  {
+    id: 'upcoming',
+    label: 'upcoming_strip.dart',
+    path: 'flutter_app/lib/widgets/upcoming_strip.dart',
+    caption: 'Horizontal upcoming birthday strip',
+    content: upcomingStripSource,
+  },
+  {
+    id: 'calendar-tab',
+    label: 'calendar_tab.dart',
+    path: 'flutter_app/lib/widgets/calendar_tab.dart',
+    caption: 'Monthly calendar & day list',
+    content: calendarTabSource,
+  },
+  {
+    id: 'reminders-tab',
+    label: 'reminders_tab.dart',
+    path: 'flutter_app/lib/widgets/reminders_tab.dart',
+    caption: 'Grouped reminders & wish copy',
+    content: remindersTabSource,
+  },
+  {
+    id: 'settings-tab',
+    label: 'settings_tab.dart',
+    path: 'flutter_app/lib/widgets/settings_tab.dart',
+    caption: 'Sync, backup, time & preferences',
+    content: settingsTabSource,
   },
   {
     id: 'checklist',
@@ -172,63 +211,34 @@ const FLUTTER_FILES: FlutterFileTab[] = [
   },
 ];
 
-export function FlutterPreviewSection() {
+export function FlutterPreviewSection({
+  baseUrl = '',
+  onRemoteBirthdaysLoaded,
+}: FlutterPreviewSectionProps) {
   const [activeId, setActiveId] = useState<string>('home');
   const activeFile = FLUTTER_FILES.find((f) => f.id === activeId) ?? FLUTTER_FILES[0];
 
   return (
     <section id="flutter" className="space-y-6">
       <div className="space-y-1">
-        <h2 className="text-xl font-bold text-slate-900">Flutter Backup, Sync &amp; Cold-Start Resilience</h2>
+        <h2 className="text-xl font-bold text-slate-900">Live App Preview &amp; Flutter Source</h2>
         <p className="text-sm text-slate-600">
-          Purple-pink Material 3 theme, offline SQLite CRUD with optional AES-256-GCM note encryption, validated JSON
-          export/import backups (<span className="font-mono">synced = false</span> on restore), HTTPS-only{' '}
-          <span className="font-mono">AppConfig</span> with <span className="font-mono">X-Sync-Key</span> header
-          support, and 502/503/timeout retry backoff.
+          Interactive preview matching the Android app: working search &amp; filter, horizontal Upcoming Birthdays,
+          4-tab bottom navigation (<span className="font-mono">Home</span>, <span className="font-mono">Calendar</span>,{' '}
+          <span className="font-mono">Reminders</span>, <span className="font-mono">Settings</span>), Add/Edit/Delete,
+          reminder time picker, offline JSON backup/restore, and HTTPS sync.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-4 border border-slate-200 bg-white rounded-lg overflow-hidden">
-          <div className="bg-gradient-to-r from-[#7C3AED] to-[#EC4899] px-4 py-3.5 text-white">
-            <div className="text-base font-semibold">ऐप निर्माता साहिल कुर्रे</div>
-          </div>
-          <div className="p-4 bg-[#FDF8FF] space-y-3 min-h-[220px]">
-            <div className="text-xs font-medium text-slate-600">Birthday Model &amp; Highlighting</div>
-            <dl className="bg-white border border-slate-200 rounded-md divide-y divide-slate-200 text-xs font-mono">
-              <div className="flex justify-between px-3 py-2">
-                <dt className="text-slate-900">id</dt>
-                <dd className="text-slate-500">INTEGER PK (nullable)</dd>
-              </div>
-              <div className="flex justify-between px-3 py-2">
-                <dt className="text-slate-900">name</dt>
-                <dd className="text-slate-500">TEXT NOT NULL</dd>
-              </div>
-              <div className="flex justify-between px-3 py-2">
-                <dt className="text-slate-900">date</dt>
-                <dd className="text-slate-500">TEXT NOT NULL</dd>
-              </div>
-              <div className="flex justify-between px-3 py-2">
-                <dt className="text-slate-900">note</dt>
-                <dd className="text-slate-500">TEXT (nullable)</dd>
-              </div>
-              <div className="flex justify-between px-3 py-2">
-                <dt className="text-slate-900">synced</dt>
-                <dd className="text-slate-500">BOOL (default false)</dd>
-              </div>
-            </dl>
-            <div className="space-y-1.5 text-xs">
-              <div className="px-3 py-2 rounded-md border border-[#EC4899] bg-[#FCE7F3] text-[#9D174D]">
-                Today highlight · pink border &amp; countdown
-              </div>
-              <div className="px-3 py-2 rounded-md border border-[#A78BFA] bg-[#F3E8FF] text-[#5B21B6]">
-                Next 7 days · purple highlight &amp; days left
-              </div>
-            </div>
-          </div>
+        <div className="lg:col-span-5">
+          <InteractivePhonePreview
+            baseUrl={baseUrl}
+            onSyncExternalBirthdays={onRemoteBirthdaysLoaded}
+          />
         </div>
 
-        <div className="lg:col-span-8 space-y-3">
+        <div className="lg:col-span-7 space-y-3">
           <div
             role="tablist"
             aria-label="Flutter project files"

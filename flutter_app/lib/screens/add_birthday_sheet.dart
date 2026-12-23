@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/birthday.dart';
 
@@ -6,10 +7,12 @@ class AddBirthdaySheet extends StatefulWidget {
   const AddBirthdaySheet({
     super.key,
     this.initialBirthday,
+    this.initialDate,
     this.noteEncryptionEnabled = false,
   });
 
   final Birthday? initialBirthday;
+  final String? initialDate;
   final bool noteEncryptionEnabled;
 
   @override
@@ -17,10 +20,42 @@ class AddBirthdaySheet extends StatefulWidget {
 }
 
 class _AddBirthdaySheetState extends State<AddBirthdaySheet> {
+  static const List<String> _monthNames = <String>[
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  static const List<int> _maxDaysPerMonth = <int>[
+    31,
+    29,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ];
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _dateController;
+  late final TextEditingController _yearController;
   late final TextEditingController _noteController;
+  late int _selectedMonth;
+  late int _selectedDay;
 
   bool get _isEditing => widget.initialBirthday != null;
 
@@ -28,40 +63,73 @@ class _AddBirthdaySheetState extends State<AddBirthdaySheet> {
   void initState() {
     super.initState();
     final existing = widget.initialBirthday;
+    final now = DateTime.now();
+    final seed = existing?.date ?? widget.initialDate ?? '';
+    final parsed = Birthday.parseDateParts(seed);
+
     _nameController = TextEditingController(text: existing?.name ?? '');
-    _dateController = TextEditingController(text: existing?.date ?? '');
+    _selectedMonth = parsed?.month ?? now.month;
+    _selectedDay = parsed?.day ?? now.day;
+    _yearController = TextEditingController(
+      text: parsed?.year?.toString() ?? '',
+    );
     _noteController = TextEditingController(text: existing?.note ?? '');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _dateController.dispose();
+    _yearController.dispose();
     _noteController.dispose();
     super.dispose();
   }
 
-  Future<void> _pickDate() async {
+  int get _daysInSelectedMonth => _maxDaysPerMonth[_selectedMonth - 1];
+
+  String _composeDate() {
+    final m = _selectedMonth.toString().padLeft(2, '0');
+    final d = _selectedDay.toString().padLeft(2, '0');
+    final rawYear = _yearController.text.trim();
+    if (rawYear.isEmpty) {
+      return '$m-$d';
+    }
+    final year = int.tryParse(rawYear);
+    if (year == null) {
+      return '$m-$d';
+    }
+    // Clamp Feb 29 only when a non-leap birth year is explicitly provided.
+    final lastDay = DateTime(year, _selectedMonth + 1, 0).day;
+    final safeDay = _selectedDay > lastDay ? lastDay : _selectedDay;
+    return '$year-$m-${safeDay.toString().padLeft(2, '0')}';
+  }
+
+  String _buildPreviewHint() {
     final now = DateTime.now();
-    final firstDate = DateTime(1900, 1, 1);
-    final lastDate = DateTime(now.year + 1, 12, 31);
-    final parsed = DateTime.tryParse(_dateController.text.trim()) ??
-        DateTime(now.year - 20, now.month, now.day);
-    final initial = parsed.isBefore(firstDate)
-        ? firstDate
-        : (parsed.isAfter(lastDate) ? lastDate : parsed);
-
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: firstDate,
-      lastDate: lastDate,
-    );
-
-    if (picked == null) return;
-    final month = picked.month.toString().padLeft(2, '0');
-    final day = picked.day.toString().padLeft(2, '0');
-    _dateController.text = '${picked.year}-$month-$day';
+    final rawYear = _yearController.text.trim();
+    if (rawYear.isNotEmpty) {
+      final parsedYear = int.tryParse(rawYear);
+      if (rawYear.length != 4 ||
+          parsedYear == null ||
+          parsedYear < 1900 ||
+          parsedYear > now.year) {
+        return 'Enter a birth year (1900–${now.year}) or leave empty.';
+      }
+      final lastDay = DateTime(parsedYear, _selectedMonth + 1, 0).day;
+      if (_selectedDay > lastDay) {
+        return 'Feb 29 only exists in leap years. Clear year or choose Feb 28.';
+      }
+    }
+    final candidate = Birthday(name: 'Preview', date: _composeDate());
+    final nextYear = candidate.nextOccurrenceYear(fromDate: now);
+    final age = candidate.turningAge(fromDate: now);
+    final monthShort = _monthNames[_selectedMonth - 1].substring(0, 3);
+    if (nextYear == null) {
+      return 'Select a valid day and month.';
+    }
+    if (age != null) {
+      return 'Next: $_selectedDay $monthShort $nextYear · Turns $age';
+    }
+    return 'Next: $_selectedDay $monthShort $nextYear (auto-updates every year)';
   }
 
   void _submit() {
@@ -72,7 +140,7 @@ class _AddBirthdaySheetState extends State<AddBirthdaySheet> {
     final birthday = Birthday(
       id: existing?.id,
       name: _nameController.text.trim(),
-      date: _dateController.text.trim(),
+      date: _composeDate(),
       note: noteText.isEmpty ? null : noteText,
       synced: false,
     );
@@ -83,6 +151,7 @@ class _AddBirthdaySheetState extends State<AddBirthdaySheet> {
   @override
   Widget build(BuildContext context) {
     final viewInsets = MediaQuery.of(context).viewInsets;
+    final currentYear = DateTime.now().year;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, viewInsets.bottom + 20),
@@ -117,19 +186,93 @@ class _AddBirthdaySheetState extends State<AddBirthdaySheet> {
                 },
               ),
               const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: DropdownButtonFormField<int>(
+                      value: _selectedMonth,
+                      decoration: const InputDecoration(
+                        labelText: 'Month',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: List<DropdownMenuItem<int>>.generate(
+                        12,
+                        (index) => DropdownMenuItem<int>(
+                          value: index + 1,
+                          child: Text(_monthNames[index]),
+                        ),
+                      ),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          _selectedMonth = value;
+                          if (_selectedDay > _daysInSelectedMonth) {
+                            _selectedDay = _daysInSelectedMonth;
+                          }
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: DropdownButtonFormField<int>(
+                      value: _selectedDay,
+                      decoration: const InputDecoration(
+                        labelText: 'Day',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: List<DropdownMenuItem<int>>.generate(
+                        _daysInSelectedMonth,
+                        (index) => DropdownMenuItem<int>(
+                          value: index + 1,
+                          child: Text('${index + 1}'),
+                        ),
+                      ),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _selectedDay = value);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               TextFormField(
-                controller: _dateController,
-                readOnly: true,
-                onTap: _pickDate,
-                decoration: const InputDecoration(
-                  labelText: 'Date',
-                  hintText: 'YYYY-MM-DD',
-                  border: OutlineInputBorder(),
-                  suffixIcon: Icon(Icons.calendar_today_outlined),
+                controller: _yearController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
+                decoration: InputDecoration(
+                  labelText: 'Birth Year (optional)',
+                  hintText: 'Leave empty or e.g. 2003',
+                  helperText: _buildPreviewHint(),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: _yearController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear year',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            setState(() => _yearController.clear());
+                          },
+                        ),
                 ),
+                onChanged: (_) => setState(() {}),
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Date is required.';
+                  final raw = value?.trim() ?? '';
+                  if (raw.isEmpty) return null;
+                  final year = int.tryParse(raw);
+                  if (year == null || year < 1900 || year > currentYear) {
+                    return 'Enter a birth year between 1900 and $currentYear, or leave empty.';
+                  }
+                  final lastDay = DateTime(year, _selectedMonth + 1, 0).day;
+                  if (_selectedDay > lastDay) {
+                    return 'Feb 29 only exists in leap years. Clear year or choose Feb 28.';
                   }
                   return null;
                 },
